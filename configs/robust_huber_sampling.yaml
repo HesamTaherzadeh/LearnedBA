@@ -1,0 +1,24 @@
+method: robust_huber_sampling
+
+dataset:
+  url: "https://grail.cs.washington.edu/projects/bal/data/ladybug/problem-49-7776-pre.txt.bz2"
+  cache_path: "data/ladybug_49.txt"
+
+optimization:
+  num_outer_iterations: 15
+  max_iterations: 3
+  step_size: 0.03
+  chunk_size: 1000
+  points_per_chunk: 500
+
+sampling:
+  num_sampled_obs_chunks: 10
+  num_sampled_point_chunks: 8
+
+robust:
+  weight_mode: huber
+  huber_delta: 2.0
+
+output:
+  checkpoint: "outputs/robust_huber_sampling.npz"
+  verbose: true

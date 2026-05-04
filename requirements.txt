@@ -1,0 +1,10 @@
+torch>=2.0
+numpy
+theseus-ai
+torchlie
+torchkin
+hydra-core
+omegaconf
+pyyaml
+requests
+plotly

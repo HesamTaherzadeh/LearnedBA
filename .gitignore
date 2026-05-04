@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+*.pyo
+.ipynb_checkpoints/
+data/*.txt
+data/*.bz2
+outputs/
+*.egg-info/
+.env

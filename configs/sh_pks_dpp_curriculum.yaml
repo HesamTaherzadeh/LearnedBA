@@ -1,0 +1,38 @@
+method: sh_pks_dpp_curriculum
+
+dataset:
+  url: "https://grail.cs.washington.edu/projects/bal/data/ladybug/problem-49-7776-pre.txt.bz2"
+  cache_path: "data/ladybug_49.txt"
+
+optimization:
+  num_outer_iterations: 10
+  max_iterations: 3
+  step_size: 0.03
+  chunk_size: 1000
+  points_per_chunk: 200
+  num_sampled_obs_chunks: 10
+  num_sampled_point_chunks: 8
+  num_polish_iterations: 5
+
+sampling:
+  alpha_age_exploration: 0.75
+  diversity_lambda: 0.65
+
+curriculum:
+  enabled: true
+  huber_delta: 2.0
+  cauchy_c: 2.0
+  soft_l2_delta: 6.0
+
+model:
+  hidden_dim: 64
+  epochs: 100
+  batch_size: 20000
+  lr: 0.001
+
+sh:
+  degree: 3
+
+output:
+  checkpoint: "outputs/sh_pks_dpp_curriculum.npz"
+  verbose: true
