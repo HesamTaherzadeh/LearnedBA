@@ -1,0 +1,16 @@
+method: batch_baseline
+
+dataset:
+  url: "https://grail.cs.washington.edu/projects/bal/data/ladybug/problem-49-7776-pre.txt.bz2"
+  cache_path: "data/ladybug_49.txt"
+
+optimization:
+  num_outer_iterations: 3
+  max_iterations: 3
+  step_size: 0.03
+  chunk_size: 1000
+  points_per_chunk: 500
+
+output:
+  checkpoint: "outputs/batch_baseline.npz"
+  verbose: true
