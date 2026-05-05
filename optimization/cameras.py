@@ -75,8 +75,8 @@ def optimize_cameras(
                 optim_vars=[camera_var],
                 err_fn=_make_camera_error_fn(num_cams, num_pts, weight_mode, **weight_kwargs),
                 dim=2 * (end - start),
-                aux_vars=[obs_var, points_aux],
                 cost_weight=cost_weight,
+                aux_vars=[obs_var, points_aux],
                 name=f"camera_cost_{start}_{end}",
             )
         )
