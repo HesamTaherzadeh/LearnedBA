@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Entry point: python train.py --config configs/<name>.yaml"""
 import argparse
+import gc
 import os
 import sys
 import numpy as np
@@ -432,7 +433,16 @@ METHODS = {
 }
 
 
+def release_gpu_memory() -> None:
+    gc.collect()
+    if torch.cuda.is_available():
+        torch.cuda.synchronize()
+        torch.cuda.empty_cache()
+        torch.cuda.ipc_collect()
+
+
 def main():
+    release_gpu_memory()
     parser = argparse.ArgumentParser(description="Learned Bundle Adjustment trainer")
     parser.add_argument("--config", required=True, help="Path to YAML config file")
     args = parser.parse_args()
@@ -444,27 +454,30 @@ def main():
         print(f"Unknown method '{method}'. Available: {list(METHODS)}")
         sys.exit(1)
 
-    with ExperimentContext(cfg) as ctx:
-        cameras, points, observations = download_and_parse_bal(
-            url=cfg.dataset.url,
-            cache_path=cfg.dataset.cache_path,
-        )
+    try:
+        with ExperimentContext(cfg) as ctx:
+            cameras, points, observations = download_and_parse_bal(
+                url=cfg.dataset.url,
+                cache_path=cfg.dataset.cache_path,
+            )
 
-        opt_cameras, opt_points = METHODS[method](cfg, ctx, cameras, points, observations)
+            opt_cameras, opt_points = METHODS[method](cfg, ctx, cameras, points, observations)
 
-        final_rmse = compute_full_rmse(opt_cameras, opt_points, observations, ctx.device, ctx.dtype)
-        ctx.set_final_rmse(final_rmse)
+            final_rmse = compute_full_rmse(opt_cameras, opt_points, observations, ctx.device, ctx.dtype)
+            ctx.set_final_rmse(final_rmse)
 
-        os.makedirs(os.path.dirname(cfg.output.checkpoint) or ".", exist_ok=True)
-        np.savez(
-            cfg.output.checkpoint,
-            cameras=opt_cameras,
-            points=opt_points,
-            initial_cameras=cameras,
-            initial_points=points,
-            final_rmse=final_rmse,
-        )
-        ctx.log(f"Saved checkpoint → {cfg.output.checkpoint}")
+            os.makedirs(os.path.dirname(cfg.output.checkpoint) or ".", exist_ok=True)
+            np.savez(
+                cfg.output.checkpoint,
+                cameras=opt_cameras,
+                points=opt_points,
+                initial_cameras=cameras,
+                initial_points=points,
+                final_rmse=final_rmse,
+            )
+            ctx.log(f"Saved checkpoint → {cfg.output.checkpoint}")
+    finally:
+        release_gpu_memory()
 
 
 if __name__ == "__main__":

@@ -1,3 +1,4 @@
+import gc
 import numpy as np
 import torch
 import theseus as th
@@ -10,7 +11,9 @@ Chunk = Tuple[int, int]
 
 
 def _make_camera_error_fn(num_cams: int, num_pts: int, weight_mode: Optional[str] = None, **kwargs):
-    def error_fn(optim_vars, aux_vars):
+    def error_fn(optim_vars=None, aux_vars=None, **kwargs):
+        optim_vars = optim_vars if optim_vars is not None else kwargs["optim_vars"]
+        aux_vars = aux_vars if aux_vars is not None else kwargs["aux_vars"]
         cam_flat = optim_vars[0].tensor
         obs = aux_vars[0].tensor.squeeze(0)
         pts_flat = aux_vars[1].tensor
@@ -61,25 +64,23 @@ def optimize_cameras(
         name="points_fixed",
     )
 
+    # Merge all observations into a single cost function to avoid O(N/chunk) Theseus objects.
+    obs_var = th.Variable(
+        tensor=torch.tensor(observations_np, device=device, dtype=dtype).unsqueeze(0),
+        name="cam_obs_all",
+    )
     objective = th.Objective(dtype=dtype)
     cost_weight = th.ScaleCostWeight(torch.tensor(1.0, device=device, dtype=dtype))
-
-    for start in range(0, num_obs, chunk_size):
-        end = min(start + chunk_size, num_obs)
-        obs_var = th.Variable(
-            tensor=torch.tensor(observations_np[start:end], device=device, dtype=dtype).unsqueeze(0),
-            name=f"cam_obs_{start}_{end}",
+    objective.add(
+        th.AutoDiffCostFunction(
+            optim_vars=[camera_var],
+            err_fn=_make_camera_error_fn(num_cams, num_pts, weight_mode, **weight_kwargs),
+            dim=2 * num_obs,
+            cost_weight=cost_weight,
+            aux_vars=[obs_var, points_aux],
+            name="camera_cost_all",
         )
-        objective.add(
-            th.AutoDiffCostFunction(
-                optim_vars=[camera_var],
-                err_fn=_make_camera_error_fn(num_cams, num_pts, weight_mode, **weight_kwargs),
-                dim=2 * (end - start),
-                cost_weight=cost_weight,
-                aux_vars=[obs_var, points_aux],
-                name=f"camera_cost_{start}_{end}",
-            )
-        )
+    )
 
     optimizer = th.LevenbergMarquardt(objective, max_iterations=max_iterations, step_size=step_size)
     layer = th.TheseusLayer(optimizer).to(device)
@@ -87,7 +88,12 @@ def optimize_cameras(
     with torch.no_grad():
         updated, _ = layer.forward({}, optimizer_kwargs={"verbose": False})
 
-    return updated["cameras"].detach().cpu().numpy().reshape(num_cams, 9)
+    result = updated["cameras"].detach().cpu().numpy().reshape(num_cams, 9)
+    del layer, optimizer, objective, obs_var, points_aux, camera_var
+    if device.type == "cuda":
+        torch.cuda.empty_cache()
+    gc.collect()
+    return result
 
 
 def optimize_cameras_on_chunks(

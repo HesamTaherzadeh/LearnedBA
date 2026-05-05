@@ -1,3 +1,4 @@
+import gc
 import time
 import torch
 from omegaconf import DictConfig
@@ -34,8 +35,11 @@ class ExperimentContext:
             print(f"  Final RMSE : {self._final_rmse:.6f} px")
         print(f"  Total time : {elapsed:.1f} s")
         print(f"{'='*60}\n")
+        gc.collect()
         if torch.cuda.is_available():
+            torch.cuda.synchronize()
             torch.cuda.empty_cache()
+            torch.cuda.ipc_collect()
 
     def log(self, msg: str) -> None:
         elapsed = time.time() - self._start_time

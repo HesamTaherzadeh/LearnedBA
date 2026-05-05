@@ -17,16 +17,14 @@ def compute_point_ray_angle_stats(
 
     ray_mean = np.zeros((num_pts, 3), dtype=np.float32)
     ray_count = np.zeros(num_pts, dtype=np.float32)
-    for i, p in enumerate(pt_ids):
-        ray_mean[p] += rays[i]
-        ray_count[p] += 1
+    np.add.at(ray_mean, pt_ids, rays)
+    np.add.at(ray_count, pt_ids, 1)
     ray_mean /= np.maximum(ray_count[:, None], 1.0)
 
+    mean_rays_norm = ray_mean / (np.linalg.norm(ray_mean, axis=1, keepdims=True) + 1e-8)
+    dots = np.clip((rays * mean_rays_norm[pt_ids]).sum(axis=1), -1.0, 1.0)
     angle_score = np.zeros(num_pts, dtype=np.float32)
-    for i, p in enumerate(pt_ids):
-        mean_ray = ray_mean[p] / (np.linalg.norm(ray_mean[p]) + 1e-8)
-        dot = np.clip(np.dot(rays[i], mean_ray), -1.0, 1.0)
-        angle_score[p] += np.arccos(dot)
+    np.add.at(angle_score, pt_ids, np.arccos(dots))
     angle_score /= np.maximum(ray_count, 1.0)
     return angle_score
 
@@ -39,7 +37,6 @@ def compute_camera_pks_scores(
     image_grid_size: int = 3,
 ) -> np.ndarray:
     num_cams = cameras_np.shape[0]
-    num_obs = observations_np.shape[0]
     cam_ids = observations_np[:, 0].astype(np.int64)
     pt_ids = observations_np[:, 1].astype(np.int64)
 
@@ -58,13 +55,10 @@ def compute_camera_pks_scores(
     cam_angle_sum = np.zeros(num_cams, dtype=np.float32)
     cam_grid_hist = np.zeros((num_cams, image_grid_size * image_grid_size), dtype=np.float32)
 
-    for i in range(num_obs):
-        c = cam_ids[i]
-        p = pt_ids[i]
-        cam_res_sum[c] += residual_norms[i]
-        cam_angle_sum[c] += point_angle_score[p]
-        cam_count[c] += 1
-        cam_grid_hist[c, grid_id[i]] += 1
+    np.add.at(cam_res_sum, cam_ids, residual_norms)
+    np.add.at(cam_count, cam_ids, 1)
+    np.add.at(cam_angle_sum, cam_ids, point_angle_score[pt_ids])
+    np.add.at(cam_grid_hist, (cam_ids, grid_id), 1)
 
     cam_res_mean = cam_res_sum / np.maximum(cam_count, 1.0)
     cam_angle_mean = cam_angle_sum / np.maximum(cam_count, 1.0)
