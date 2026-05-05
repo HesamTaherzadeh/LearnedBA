@@ -81,8 +81,8 @@ def optimize_points(
                 optim_vars=[point_var],
                 err_fn=_make_error_fn(local_num_pts),
                 dim=2 * obs_chunk.shape[0],
-                aux_vars=[obs_var, cameras_aux],
                 cost_weight=cost_weight,
+                aux_vars=[obs_var, cameras_aux],
                 name=f"point_cost_{p_start}_{p_end}",
             )
         )
@@ -171,8 +171,8 @@ def optimize_points_on_chunks(
                 optim_vars=[point_var],
                 err_fn=_make_error_fn(local_num_pts),
                 dim=2 * obs_chunk.shape[0],
-                aux_vars=[obs_var, cameras_aux],
                 cost_weight=cost_weight,
+                aux_vars=[obs_var, cameras_aux],
                 name=f"point_cost_{p_start}_{p_end}",
             )
         )
