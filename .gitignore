@@ -1,9 +1,50 @@
+# Python
 __pycache__/
-*.pyc
+*.py[cod]
 *.pyo
+*.pyd
+*.so
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Environments and local secrets
+.env
+.env.*
+.venv/
+venv/
+env/
+
+# Notebook/runtime noise
 .ipynb_checkpoints/
+*.tmp
+*.log
+
+# Local assistant/tool state
+.claude/
+.codex/
+.agents/
+
+# Data, generated outputs, and checkpoints
 data/*.txt
 data/*.bz2
+data/**/*.txt
+data/**/*.bz2
 outputs/
-*.egg-info/
-.env
+checkpoints/
+runs/
+wandb/
+*.npz
+*.npy
+*.pt
+*.pth
+*.ckpt
+
+# OS/editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
